@@ -6,53 +6,6 @@ An end-to-end, production-grade distributed streaming system designed to simulat
 
 ---
 
-## System Architecture
-
-```mermaid
-flowchart TD
-    subgraph Data Generation ["Multi-Patient Simulation"]
-        G1["Patient Vitals Generator<br/>(100+ ICU Beds)"]
-        G2["Physiological Engine<br/>(AR(1) Noise + Deterioration)"]
-        G3["Artifact Injection<br/>(Spikes, Missing, Late-Arrivals)"]
-        G1 --> G2 --> G3
-    end
-
-    subgraph Kafka Broker ["Apache Kafka (KRaft Mode)"]
-        T1["Topic: vitals-telemetry<br/>(1 Hz Continuous HR, SpO2, RR)"]
-        T2["Topic: vitals-bp-events<br/>(Intermittent SBP, DBP)"]
-        T3["Topic: vitals-alerts<br/>(Clinical Risk & Threshold Alerts)"]
-        G3 -->|Produce Telemetry| T1
-        G3 -->|Produce BP Events| T2
-    end
-
-    subgraph Spark Streaming ["Spark Structured Streaming (PySpark)"]
-        S1["Kafka Consumer & Deserializer<br/>(Watermarks: 15s / 2m)"]
-        S2["30s Sliding Window Aggregations<br/>(Mean, Min, Max, Slope Trends)"]
-        S3["Clinical Rule Engine<br/>(NEWS2 Scoring + Shock Index)"]
-        S4["MLlib Pipeline Inference<br/>(Online Deterioration Scoring)"]
-        T1 & T2 --> S1 --> S2 --> S3 --> S4
-    end
-
-    subgraph Storage & Sinks ["Data Lake & Message Sinks"]
-        P1[("Parquet Feature Lake<br/>data/parquet_lake/features")]
-        P2[("Parquet Alert Lake<br/>data/parquet_lake/alerts")]
-        S4 -->|Micro-batch Sink| P1
-        S3 -->|Alert Sink| P2
-        S3 -->|Feedback Loop| T3
-    end
-
-    subgraph Visualization ["Ward Command Center"]
-        D1["Streamlit Real-Time Dashboard"]
-        D2["Ward Occupancy Grid (Green / Amber / Red)"]
-        D3["Patient Telemetry Charts (Plotly)"]
-        D4["Live Critical Alert Feed"]
-        P1 & P2 -.->|Auto-Refresh Polling| D1
-        D1 --- D2 & D3 & D4
-    end
-```
-
----
-
 ## Key Capabilities
 
 1. **High-Fidelity ICU Patient Simulation (`generator/`)**:
@@ -124,8 +77,6 @@ The ward grid re-sorts every refresh so the patients most at risk are always at 
 │   ├── __init__.py
 │   └── app.py                         # Streamlit multi-patient ward command center
 ├── screenshots/                       # Dashboard screenshots used in this README
-├── start_project.bat                  # Windows one-click launcher (Kafka, generator, Spark, dashboard)
-├── stop_project.bat                   # Stops everything started by start_project.bat
 ├── implementation_plan.md             # Comprehensive architecture specification
 ├── requirements.txt                   # Pinned Python package dependencies
 └── README.md                          # Project documentation and run guide
@@ -156,8 +107,6 @@ source .venv/bin/activate       # On Linux/macOS
 # Install dependencies
 pip install -r requirements.txt
 ```
-
-> **Windows shortcut:** once the virtual environment is set up, double-click `start_project.bat` (default 50 patients; e.g. `start_project.bat 100` for 100). It starts Kafka, the generator, the Spark pipeline and the dashboard, each in its own window; `stop_project.bat` shuts them all down. Edit `KAFKA_HOME` at the top of the script if Kafka is not in `C:\kafka_2.13-4.3.1`. Steps 3–7 below are the manual equivalent.
 
 ### 3. Initialize & Start Kafka KRaft Broker
 
