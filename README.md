@@ -6,6 +6,25 @@ An end-to-end, production-grade distributed streaming system designed to simulat
 
 ---
 
+## System Architecture
+
+```mermaid
+flowchart LR
+    A[Patient Simulator] -->|vitals| B[(Kafka)]
+    B --> C[Spark Streaming]
+    C -->|features + risk| D[(Parquet)]
+    C -->|alerts| B
+    D --> E[Dashboard]
+```
+
+1. **Patient Simulator** generates vital signs for each ICU bed and publishes them to Kafka.
+2. **Kafka** carries three topics: continuous vitals, blood pressure readings, and alerts.
+3. **Spark Streaming** aggregates 30-second windows, computes the NEWS2 score and Shock Index, and scores deterioration risk with a trained MLlib model.
+4. **Parquet** stores the per-patient features, risk scores and alerts.
+5. **Dashboard** (Streamlit) reads the Parquet output and refreshes every few seconds.
+
+---
+
 ## Key Capabilities
 
 1. **High-Fidelity ICU Patient Simulation (`generator/`)**:
