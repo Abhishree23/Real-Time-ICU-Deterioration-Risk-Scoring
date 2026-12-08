@@ -1,10 +1,4 @@
-# 🏥 Real-Time ICU Healthcare Risk Prediction System
-
-[![Python Version](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/)
-[![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-3.8.1-red.svg)](https://kafka.apache.org/)
-[![Apache Spark](https://img.shields.io/badge/Apache%20Spark-3.5.3-orange.svg)](https://spark.apache.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.35+-FF4B4B.svg)](https://streamlit.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+# Real-Time ICU Healthcare Risk Prediction System
 
 An end-to-end, production-grade distributed streaming system designed to simulate an Intensive Care Unit (ICU) ward of concurrent patients, ingest continuous physiological telemetry through **Apache Kafka**, process and aggregate high-frequency vital signs using **Apache Spark Structured Streaming**, predict clinical deterioration risk online via **Spark MLlib**, and visualize real-time ward telemetry with an interactive **Streamlit** dashboard.
 
@@ -12,18 +6,18 @@ An end-to-end, production-grade distributed streaming system designed to simulat
 
 ---
 
-## 📐 System Architecture
+## System Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Data Generation ["📡 Multi-Patient Simulation"]
+    subgraph Data Generation ["Multi-Patient Simulation"]
         G1["Patient Vitals Generator<br/>(100+ ICU Beds)"]
         G2["Physiological Engine<br/>(AR(1) Noise + Deterioration)"]
         G3["Artifact Injection<br/>(Spikes, Missing, Late-Arrivals)"]
         G1 --> G2 --> G3
     end
 
-    subgraph Kafka Broker ["⚡ Apache Kafka (KRaft Mode)"]
+    subgraph Kafka Broker ["Apache Kafka (KRaft Mode)"]
         T1["Topic: vitals-telemetry<br/>(1 Hz Continuous HR, SpO2, RR)"]
         T2["Topic: vitals-bp-events<br/>(Intermittent SBP, DBP)"]
         T3["Topic: vitals-alerts<br/>(Clinical Risk & Threshold Alerts)"]
@@ -31,7 +25,7 @@ flowchart TD
         G3 -->|Produce BP Events| T2
     end
 
-    subgraph Spark Streaming ["🔥 Spark Structured Streaming (PySpark)"]
+    subgraph Spark Streaming ["Spark Structured Streaming (PySpark)"]
         S1["Kafka Consumer & Deserializer<br/>(Watermarks: 15s / 2m)"]
         S2["30s Sliding Window Aggregations<br/>(Mean, Min, Max, Slope Trends)"]
         S3["Clinical Rule Engine<br/>(NEWS2 Scoring + Shock Index)"]
@@ -39,7 +33,7 @@ flowchart TD
         T1 & T2 --> S1 --> S2 --> S3 --> S4
     end
 
-    subgraph Storage & Sinks ["💾 Data Lake & Message Sinks"]
+    subgraph Storage & Sinks ["Data Lake & Message Sinks"]
         P1[("Parquet Feature Lake<br/>data/parquet_lake/features")]
         P2[("Parquet Alert Lake<br/>data/parquet_lake/alerts")]
         S4 -->|Micro-batch Sink| P1
@@ -47,7 +41,7 @@ flowchart TD
         S3 -->|Feedback Loop| T3
     end
 
-    subgraph Visualization ["📊 Ward Command Center"]
+    subgraph Visualization ["Ward Command Center"]
         D1["Streamlit Real-Time Dashboard"]
         D2["Ward Occupancy Grid (Green / Amber / Red)"]
         D3["Patient Telemetry Charts (Plotly)"]
@@ -59,7 +53,7 @@ flowchart TD
 
 ---
 
-## 🌟 Key Capabilities
+## Key Capabilities
 
 1. **High-Fidelity ICU Patient Simulation (`generator/`)**:
    - Simulates 100+ concurrent ICU patients with individual physiological baselines.
@@ -76,10 +70,10 @@ flowchart TD
    - Continuous ingestion with PySpark Structured Streaming 3.5.3.
    - Event-time watermarking (15-second watermark for telemetry; 2-minute watermark for blood pressure).
    - Stateful sliding window aggregations (30-second windows sliding every 10 seconds).
-   - Dynamic vital sign trend slopes ($\Delta HR$, $\Delta SpO_2$, $\Delta RR$).
+   - Dynamic vital sign trend slopes (change in HR, SpO2 and RR over the window).
 
 4. **Dual Risk Assessment Layer**:
-   - **Clinical Rule Baseline**: National Early Warning Score (NEWS2) computation, threshold anomaly detection, and Shock Index ($SI = \frac{HR}{SBP}$).
+   - **Clinical Rule Baseline**: National Early Warning Score (NEWS2) computation, threshold anomaly detection, and Shock Index (SI = HR / SBP).
    - **Machine Learning Inference**: Pre-trained Spark MLlib pipeline (`Imputer` + `VectorAssembler` + `StandardScaler` + `RandomForestClassifier` / `LogisticRegression`) evaluating patient deterioration risk per micro-batch.
 
 5. **Operational Ward Dashboard (`dashboard/app.py`)**:
@@ -89,7 +83,7 @@ flowchart TD
 
 ---
 
-## 🖥️ Dashboard
+## Dashboard
 
 The ward grid re-sorts every refresh so the patients most at risk are always at the top: red tiles cross the high-risk threshold, amber tiles are moderate risk. Each tile shows the ML risk score next to the live vitals and the rule-based NEWS score.
 
@@ -97,7 +91,7 @@ The ward grid re-sorts every refresh so the patients most at risk are always at 
 
 ---
 
-## 📁 Repository Structure
+## Repository Structure
 
 ```
 .
@@ -139,7 +133,7 @@ The ward grid re-sorts every refresh so the patients most at risk are always at 
 
 ---
 
-## 🚀 Quickstart Guide
+## Quickstart Guide
 
 ### 1. Prerequisites
 - **Python**: 3.9+ (tested on Python 3.9.13)
@@ -212,7 +206,7 @@ Open your browser at `http://localhost:8501`.
 
 ---
 
-## ⚙️ Configuration Reference (`config/config.yaml`)
+## Configuration Reference (`config/config.yaml`)
 
 | Parameter | Default | Description |
 |---|---|---|
@@ -227,22 +221,22 @@ Open your browser at `http://localhost:8501`.
 
 ---
 
-## 📊 Clinical Heuristics & Scoring
+## Clinical Heuristics & Scoring
 
 ### National Early Warning Score (NEWS2)
 The rule engine continuously evaluates physiological variables:
-- **Respiration Rate (RR)**: $\le 8$ or $\ge 25$ bpm (Score 3)
-- **Oxygen Saturation ($SpO_2$)**: $\le 91\%$ (Score 3)
-- **Systolic Blood Pressure (SBP)**: $\le 90$ or $\ge 220$ mmHg (Score 3)
-- **Pulse Rate (HR)**: $\le 40$ or $\ge 131$ bpm (Score 3)
+- **Respiration Rate (RR)**: <= 8 or >= 25 bpm (Score 3)
+- **Oxygen Saturation (SpO2)**: <= 91% (Score 3)
+- **Systolic Blood Pressure (SBP)**: <= 90 or >= 220 mmHg (Score 3)
+- **Pulse Rate (HR)**: <= 40 or >= 131 bpm (Score 3)
 
 ### Shock Index (SI)
-$$\text{Shock Index} = \frac{\text{Heart Rate (bpm)}}{\text{Systolic Blood Pressure (mmHg)}}$$
-- Normal: $0.5 - 0.7$
-- Moderate Shock: $> 0.7$
-- Severe Hemodynamic Shock: $> 1.0$
+Shock Index = Heart Rate (bpm) / Systolic Blood Pressure (mmHg)
+- Normal: 0.5 to 0.7
+- Moderate Shock: above 0.7
+- Severe Hemodynamic Shock: above 1.0
 
 ---
 
-## 📄 License
+## License
 This project is licensed under the MIT License - see the LICENSE file for details.
