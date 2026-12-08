@@ -16,14 +16,19 @@ from ml.feature_pipeline import build_feature_pipeline, FEATURE_COLS
 
 def get_spark_session():
     # Set Hadoop native paths for Windows
-    os.environ["HADOOP_HOME"] = "C:\\hadoop-3.4.1"
-    os.environ["PATH"] = "C:\\hadoop-3.4.1\\bin;" + os.environ.get("PATH", "")
+    os.environ.setdefault("HADOOP_HOME", "C:\\hadoop-3.4.1")
+    os.environ["PATH"] = os.path.join(os.environ["HADOOP_HOME"], "bin") + os.pathsep + os.environ.get("PATH", "")
+    os.environ["PYSPARK_PYTHON"] = sys.executable
+    os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
+    os.environ.setdefault("SPARK_LOCAL_IP", "127.0.0.1")
 
     return (SparkSession.builder
         .appName("ICU-Offline-ML-Training")
         .master("local[2]")
         .config("spark.driver.memory", "1536m")
         .config("spark.sql.shuffle.partitions", "4")
+        .config("spark.driver.host", "127.0.0.1")
+        .config("spark.driver.bindAddress", "127.0.0.1")
         .getOrCreate())
 
 def train_and_export_model():

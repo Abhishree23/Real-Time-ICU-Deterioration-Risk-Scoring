@@ -6,7 +6,7 @@ system:
   log_level: "WARN"
 
 kafka:
-  bootstrap_servers: "localhost:9092"
+  bootstrap_servers: "127.0.0.1:9092"   # IPv4 loopback; "localhost" may resolve to IPv6 ::1 on Windows
   topics:
     telemetry:
       name: "vitals-telemetry"

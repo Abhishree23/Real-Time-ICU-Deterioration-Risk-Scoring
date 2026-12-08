@@ -1,0 +1,5 @@
+# Spark MLlib model files are protected by .crc checksums; never convert their line endings
+ml/models/** -text
+
+# Windows batch files must keep CRLF line endings
+*.bat text eol=crlf

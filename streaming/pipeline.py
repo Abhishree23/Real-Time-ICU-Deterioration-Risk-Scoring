@@ -22,11 +22,14 @@ def load_config(config_path: str = "config/config.yaml") -> dict:
 def run_streaming_pipeline():
     cfg = load_config()
 
-    # Configure Windows Hadoop environment
-    os.environ["HADOOP_HOME"] = "C:\\hadoop-3.4.1"
-    os.environ["PATH"] = "C:\\hadoop-3.4.1\\bin;" + os.environ.get("PATH", "")
-    os.environ["PYSPARK_PYTHON"] = "C:\\Users\\chitr\\TAKE2~1\\.venv\\Scripts\\python.exe"
-    os.environ["PYSPARK_DRIVER_PYTHON"] = "C:\\Users\\chitr\\TAKE2~1\\.venv\\Scripts\\python.exe"
+    # Configure Windows Hadoop environment (uses the machine's HADOOP_HOME if set)
+    os.environ.setdefault("HADOOP_HOME", "C:\\hadoop-3.4.1")
+    os.environ["PATH"] = os.path.join(os.environ["HADOOP_HOME"], "bin") + os.pathsep + os.environ.get("PATH", "")
+    # Bind Spark workers to the Python interpreter running this script (the active venv)
+    os.environ["PYSPARK_PYTHON"] = sys.executable
+    os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
+    # Keep the Spark driver on IPv4 loopback (avoids IPv6 link-local hostname resolution)
+    os.environ.setdefault("SPARK_LOCAL_IP", "127.0.0.1")
 
     kafka_bootstrap = cfg["kafka"]["bootstrap_servers"]
     topic_telemetry = cfg["kafka"]["topics"]["telemetry"]["name"]
@@ -52,6 +55,8 @@ def run_streaming_pipeline():
         .config("spark.sql.shuffle.partitions", cfg["spark"]["sql_shuffle_partitions"])
         .config("spark.jars.packages", "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3")
         .config("spark.sql.streaming.forceDeleteTempCheckpointLocation", "true")
+        .config("spark.driver.host", "127.0.0.1")
+        .config("spark.driver.bindAddress", "127.0.0.1")
         .getOrCreate())
 
     spark.sparkContext.setLogLevel("WARN")

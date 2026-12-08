@@ -1,0 +1,15 @@
+{
+  "name": "load_n25_t5",
+  "patients": 25,
+  "trigger_s": 5,
+  "duration_s": 240,
+  "drain_s": 60,
+  "pipeline_launch_ts": 1794854046.8070047,
+  "queries_active_ts": 1794854070.3472185,
+  "producer_start_ts": 1794854075.360534,
+  "producer_end_ts": 1794854319.3632345,
+  "stop_ts": 1794854380.0538754,
+  "alerts_read": 13,
+  "pipeline_error": null,
+  "progress_events": 93
+}
