@@ -8,6 +8,8 @@
 
 An end-to-end, production-grade distributed streaming system designed to simulate an Intensive Care Unit (ICU) ward of concurrent patients, ingest continuous physiological telemetry through **Apache Kafka**, process and aggregate high-frequency vital signs using **Apache Spark Structured Streaming**, predict clinical deterioration risk online via **Spark MLlib**, and visualize real-time ward telemetry with an interactive **Streamlit** dashboard.
 
+![Ward dashboard: live KPIs and risk-sorted ICU bed matrix](screenshots/dashboard_overview.png)
+
 ---
 
 ## 📐 System Architecture
@@ -87,6 +89,14 @@ flowchart TD
 
 ---
 
+## 🖥️ Dashboard
+
+The ward grid re-sorts every refresh so the patients most at risk are always at the top: red tiles cross the high-risk threshold, amber tiles are moderate risk. Each tile shows the ML risk score next to the live vitals and the rule-based NEWS score.
+
+![ICU bed matrix sorted by ML risk score](screenshots/ward_bed_matrix.png)
+
+---
+
 ## 📁 Repository Structure
 
 ```
@@ -94,9 +104,8 @@ flowchart TD
 ├── config/
 │   ├── config.yaml                    # Master system and hyperparameter configuration
 │   └── kafka_server_kraft.properties  # Memory-tuned Kafka KRaft broker profile
-├── data/
-│   ├── ground_truth/                  # Generator-labeled patient outcomes
-│   │   └── ground_truth_labels.csv    # Benchmark dataset for offline training
+├── data/                              # Runtime output (created when the system runs, not committed)
+│   ├── ground_truth/                  # Generator-labeled patient outcomes for offline training
 │   ├── parquet_lake/                  # Storage sink for streaming feature vectors
 │   └── checkpoints/                   # Spark streaming recovery checkpoints
 ├── generator/
@@ -120,6 +129,9 @@ flowchart TD
 ├── dashboard/
 │   ├── __init__.py
 │   └── app.py                         # Streamlit multi-patient ward command center
+├── screenshots/                       # Dashboard screenshots used in this README
+├── start_project.bat                  # Windows one-click launcher (Kafka, generator, Spark, dashboard)
+├── stop_project.bat                   # Stops everything started by start_project.bat
 ├── implementation_plan.md             # Comprehensive architecture specification
 ├── requirements.txt                   # Pinned Python package dependencies
 └── README.md                          # Project documentation and run guide
@@ -139,8 +151,8 @@ flowchart TD
 
 ```bash
 # Clone the repository
-git clone https://github.com/notthatgeeky/Kafka-Healthcare-Risk-Prediction.git
-cd Kafka-Healthcare-Risk-Prediction
+git clone https://github.com/Abhishree23/Real-Time-ICU-Deterioration-Risk-Scoring.git
+cd Real-Time-ICU-Deterioration-Risk-Scoring
 
 # Create and activate virtual environment
 python -m venv .venv
@@ -150,6 +162,8 @@ source .venv/bin/activate       # On Linux/macOS
 # Install dependencies
 pip install -r requirements.txt
 ```
+
+> **Windows shortcut:** once the virtual environment is set up, double-click `start_project.bat` (default 50 patients; e.g. `start_project.bat 100` for 100). It starts Kafka, the generator, the Spark pipeline and the dashboard, each in its own window; `stop_project.bat` shuts them all down. Edit `KAFKA_HOME` at the top of the script if Kafka is not in `C:\kafka_2.13-4.3.1`. Steps 3–7 below are the manual equivalent.
 
 ### 3. Initialize & Start Kafka KRaft Broker
 
@@ -163,9 +177,9 @@ kafka-server-start.bat config/kafka_server_kraft.properties
 
 Create the required Kafka topics:
 ```bash
-kafka-topics.bat --create --topic vitals-telemetry --bootstrap-server localhost:9092 --partitions 6 --replication-factor 1
-kafka-topics.bat --create --topic vitals-bp-events --bootstrap-server localhost:9092 --partitions 2 --replication-factor 1
-kafka-topics.bat --create --topic vitals-alerts --bootstrap-server localhost:9092 --partitions 2 --replication-factor 1
+kafka-topics.bat --create --topic vitals-telemetry --bootstrap-server 127.0.0.1:9092 --partitions 6 --replication-factor 1
+kafka-topics.bat --create --topic vitals-bp-events --bootstrap-server 127.0.0.1:9092 --partitions 2 --replication-factor 1
+kafka-topics.bat --create --topic vitals-alerts --bootstrap-server 127.0.0.1:9092 --partitions 2 --replication-factor 1
 ```
 
 ### 4. Run the Patient Vitals Generator
@@ -202,7 +216,7 @@ Open your browser at `http://localhost:8501`.
 
 | Parameter | Default | Description |
 |---|---|---|
-| `kafka.bootstrap_servers` | `localhost:9092` | Kafka cluster broker endpoint |
+| `kafka.bootstrap_servers` | `127.0.0.1:9092` | Kafka cluster broker endpoint |
 | `generator.num_patients` | `100` | Number of active ICU ward beds simulated |
 | `generator.telemetry_frequency_hz` | `1.0` | Ingestion frequency per patient (1 reading/sec) |
 | `spark.trigger_interval_seconds` | `5` | Spark Structured Streaming micro-batch trigger |

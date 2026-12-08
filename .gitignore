@@ -54,3 +54,13 @@ data/checkpoints/*
 !data/checkpoints/.gitkeep
 data/parquet_lake/*
 !data/parquet_lake/.gitkeep
+
+# Generated ground-truth labels (written by the generator at runtime)
+data/ground_truth/*
+!data/ground_truth/.gitkeep
+
+# Research paper, slides and experiment runs (kept locally, not part of the code repo)
+research_paper/
+
+# Raw screenshots (only the cropped, named ones are used in the README)
+screenshots/Screenshot*.png
