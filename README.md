@@ -20,7 +20,7 @@ flowchart LR
 1. **Patient Simulator** generates vital signs for each ICU bed and publishes them to Kafka.
 2. **Kafka** carries three topics: continuous vitals, blood pressure readings, and alerts.
 3. **Spark Streaming** aggregates 30-second windows, computes the NEWS2 score and Shock Index, and scores deterioration risk with a trained MLlib model.
-4. **Parquet** stores the per-patient features, risk scores and alerts.
+4. **Parquet** stores the per-patient window features and risk scores.
 5. **Dashboard** (Streamlit) reads the Parquet output and refreshes every few seconds.
 
 ---
